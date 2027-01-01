@@ -4,6 +4,8 @@ STOCKFLOW uses PostgreSQL 18 and Prisma ORM 8. The reviewed physical model is do
 
 ## Configuration
 
+The workspace permits the esbuild install script explicitly through pnpm-workspace.yaml; other dependency build scripts remain subject to pnpm approval.
+
 - prisma.config.ts loads the repository-root .env and points Prisma at prisma/contract.prisma.
 - Set DATABASE_URL in the repository-root .env. Never commit real credentials.
 - Node.js 26 and pnpm 12 are required by the repository toolchain.
