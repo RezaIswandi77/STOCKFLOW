@@ -8,16 +8,19 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test src/modules/catalog/catalog.service.test.ts"
+    "test": "tsx --test src/modules/catalog/catalog.service.test.ts",
+    "test:integration": "tsx --test src/modules/catalog/catalog.pg-repository.test.ts"
   },
   "dependencies": {
     "@stockflow/contracts": "workspace:*",
     "dotenv": "^17.2.3",
-    "fastify": "^5.12.10"
+    "fastify": "^5.12.10",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "@types/pg": "^8.20.0"
   }
 }
