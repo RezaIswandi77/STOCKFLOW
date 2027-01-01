@@ -121,6 +121,30 @@ test("physical relation integrity", { skip }, async (t) => {
     }
   });
 
+  await t.test("lot balance has one row per product, location and lot", async () => {
+    const f = await fixture();
+    try {
+      const lotId = randomUUID();
+      await pool!.query(
+        "INSERT INTO inventory_lots (id, organization_id, product_id, code) VALUES ($1, $2, $3, $4)",
+        [lotId, f.organizationId, f.productId, "LOT-BALANCE-001"],
+      );
+      await pool!.query(
+        "INSERT INTO inventory_lot_balances (id, product_id, location_id, lot_id, quantity, updated_at) VALUES ($1, $2, $3, $4, 0, now())",
+        [randomUUID(), f.productId, f.locationId, lotId],
+      );
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO inventory_lot_balances (id, product_id, location_id, lot_id, quantity, updated_at) VALUES ($1, $2, $3, $4, 0, now())",
+          [randomUUID(), f.productId, f.locationId, lotId],
+        ),
+        (error: { code?: string }) => error.code === "23505",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
   await t.test("aggregate balance has one row per product and location", async () => {
     const f = await fixture();
     try {
