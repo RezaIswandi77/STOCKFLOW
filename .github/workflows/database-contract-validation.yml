@@ -50,6 +50,9 @@ jobs:
       - name: Plan initial migration
         working-directory: packages/database
         run: pnpm exec prisma migration plan --name init
+      - name: Embed reviewed PostgreSQL invariants in migration
+        working-directory: packages/database
+        run: node scripts/augment-initial-migration.mjs
       - name: Apply migration to disposable PostgreSQL
         working-directory: packages/database
         run: pnpm exec prisma db migrate
