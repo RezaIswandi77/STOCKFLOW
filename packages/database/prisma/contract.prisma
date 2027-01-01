@@ -302,7 +302,7 @@ model InventorySerial {
 
   @@unique([organizationId, serialNumber])
   @@unique([id, productId])
-  @@index([productId, currentLocationId, status])
+  @@index([productId, currentLocationId, status], map: "serial_position_idx")
   @@map("inventory_serials")
 }
 
