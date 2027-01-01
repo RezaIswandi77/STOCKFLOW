@@ -338,20 +338,22 @@ model InventoryMovementLine {
   movement       InventoryMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location       InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
-  lot            InventoryLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  lot            InventoryLot? @relation(fields: [lotId, productId], references: [id, productId], onDelete: Restrict)
   serialLinks    MovementLineSerial[]
 
   @@index([productId, locationId])
   @@index([movementId])
   @@index([lotId])
+  @@unique([id, productId])
   @@map("inventory_movement_lines")
 }
 
 model MovementLineSerial {
   movementLineId String @db.Uuid
   serialId       String @db.Uuid
-  movementLine   InventoryMovementLine @relation(fields: [movementLineId], references: [id], onDelete: Restrict)
-  serial         InventorySerial @relation(fields: [serialId], references: [id], onDelete: Restrict)
+  productId      String @db.Uuid
+  movementLine   InventoryMovementLine @relation(fields: [movementLineId, productId], references: [id, productId], onDelete: Restrict)
+  serial         InventorySerial @relation(fields: [serialId, productId], references: [id, productId], onDelete: Restrict)
 
   @@id([movementLineId, serialId])
   @@map("movement_line_serials")
@@ -416,7 +418,7 @@ model StockTransferLine {
   dispatchedQuantity Decimal @db.Decimal(20, 6)
   transfer    StockTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
-  lot         InventoryLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  lot         InventoryLot? @relation(fields: [lotId, productId], references: [id, productId], onDelete: Restrict)
   receiptLines StockTransferReceiptLine[]
 
   @@index([transferId])
@@ -504,7 +506,7 @@ model StockIssueLine {
   quantity  Decimal  @db.Decimal(20, 6)
   issue     StockIssue @relation(fields: [issueId], references: [id], onDelete: Restrict)
   product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
-  lot       InventoryLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  lot       InventoryLot? @relation(fields: [lotId, productId], references: [id, productId], onDelete: Restrict)
 
   @@index([issueId])
   @@map("stock_issue_lines")
@@ -568,7 +570,7 @@ model StockCountLine {
   count            StockCount @relation(fields: [countId], references: [id], onDelete: Restrict)
   product          Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location         InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
-  lot              InventoryLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  lot              InventoryLot? @relation(fields: [lotId, productId], references: [id, productId], onDelete: Restrict)
 
   @@unique([countId, productId, locationId, lotId])
   @@map("stock_count_lines")
