@@ -1,0 +1,72 @@
+name: Database contract validation
+
+on:
+  push:
+    branches:
+      - phase-02/architecture-foundation
+    paths:
+      - "packages/database/**"
+      - "docs/architecture/physical-data-model.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: stockflow
+          POSTGRES_PASSWORD: stockflow_test
+          POSTGRES_DB: stockflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stockflow -d stockflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://stockflow:stockflow_test@localhost:5432/stockflow_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.0
+      - name: Install workspace dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Emit Prisma ORM 8 contract
+        working-directory: packages/database
+        run: pnpm exec prisma contract emit
+      - name: Plan initial migration
+        working-directory: packages/database
+        run: pnpm exec prisma migration plan --name init
+      - name: Apply migration to disposable PostgreSQL
+        working-directory: packages/database
+        run: pnpm exec prisma db migrate
+      - name: Verify database against contract
+        working-directory: packages/database
+        run: pnpm exec prisma db verify
+      - name: Check migration graph
+        working-directory: packages/database
+        run: pnpm exec prisma migration check
+      - name: Run relational integration tests
+        working-directory: packages/database
+        run: pnpm test:integration
+      - name: Preserve generated contract and migration for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stockflow-phase-02-2-prisma-artifacts
+          path: |
+            packages/database/prisma/contract.json
+            packages/database/prisma/contract.d.ts
+            packages/database/migrations/
+          if-no-files-found: warn
+          retention-days: 14
