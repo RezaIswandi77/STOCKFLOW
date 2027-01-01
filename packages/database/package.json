@@ -4,7 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prisma:version": "prisma --version"
+    "prisma:version": "prisma --version",
+    "prisma:contract:emit": "prisma contract emit",
+    "prisma:migration:plan": "prisma migration plan",
+    "prisma:migration:check": "prisma migration check",
+    "prisma:db:migrate": "prisma db migrate",
+    "prisma:db:verify": "prisma db verify"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.1",
