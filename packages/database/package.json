@@ -9,7 +9,8 @@
     "prisma:migration:plan": "prisma migration plan",
     "prisma:migration:check": "prisma migration check",
     "prisma:db:migrate": "prisma db migrate",
-    "prisma:db:verify": "prisma db verify"
+    "prisma:db:verify": "prisma db verify",
+    "test:integration": "tsx --test tests/integrity.test.ts"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.1",
