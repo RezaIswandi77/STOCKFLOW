@@ -7,6 +7,8 @@ on:
     paths:
       - "packages/database/**"
       - "docs/architecture/physical-data-model.md"
+      - "pnpm-workspace.yaml"
+      - "package.json"
   workflow_dispatch:
 
 permissions:
