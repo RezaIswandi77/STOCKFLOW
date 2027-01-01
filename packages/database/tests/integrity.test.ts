@@ -173,7 +173,7 @@ test("physical relation integrity", { skip }, async (t) => {
       );
       await assert.rejects(
         pool!.query("DELETE FROM products WHERE id = $1", [f.productId]),
-        (error: { code?: string }) => error.code === "23503",
+        (error: { message?: string }) => /violates RESTRICT setting of foreign key constraint/.test(error.message ?? ""),
       );
     } finally {
       await f.cleanup();
