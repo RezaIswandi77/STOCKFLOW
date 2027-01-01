@@ -244,6 +244,178 @@ test("physical relation integrity", { skip }, async (t) => {
       await f.cleanup();
     }
   });
+  await t.test("lot-tracked movement requires a lot identity", async () => {
+    const f = await fixture();
+    const client = await pool!.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("UPDATE products SET tracking_mode = 'LOT' WHERE id = $1", [f.productId]);
+      const actorId = randomUUID();
+      await client.query(
+        "INSERT INTO users (id, organization_id, email, display_name) VALUES ($1, $2, $3, $4)",
+        [actorId, f.organizationId, `lot-test-${actorId}@example.test`, "Lot test actor"],
+      );
+      const movementId = randomUUID();
+      await client.query(
+        "INSERT INTO inventory_movements (id, organization_id, kind, reference, actor_user_id) VALUES ($1, $2, 'RECEIPT', $3, $4)",
+        [movementId, f.organizationId, `LOT-MOVE-${movementId}`, actorId],
+      );
+      await client.query(
+        "INSERT INTO inventory_movement_lines (id, movement_id, product_id, location_id, input_uom_code, input_quantity, conversion_factor, base_quantity_delta) VALUES ($1, $2, $3, $4, 'PCS', 2, 1, 2)",
+        [randomUUID(), movementId, f.productId, f.locationId],
+      );
+      await assert.rejects(
+        client.query("COMMIT"),
+        (error: { code?: string }) => error.code === "23514",
+      );
+    } finally {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+      await f.cleanup();
+    }
+  });
+
+  await t.test("serial-tracked movement requires one serial per base unit", async () => {
+    const f = await fixture();
+    const client = await pool!.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("UPDATE products SET tracking_mode = 'SERIAL' WHERE id = $1", [f.productId]);
+      const actorId = randomUUID();
+      await client.query(
+        "INSERT INTO users (id, organization_id, email, display_name) VALUES ($1, $2, $3, $4)",
+        [actorId, f.organizationId, `serial-test-${actorId}@example.test`, "Serial test actor"],
+      );
+      const movementId = randomUUID();
+      await client.query(
+        "INSERT INTO inventory_movements (id, organization_id, kind, reference, actor_user_id) VALUES ($1, $2, 'RECEIPT', $3, $4)",
+        [movementId, f.organizationId, `SERIAL-MOVE-${movementId}`, actorId],
+      );
+      await client.query(
+        "INSERT INTO inventory_movement_lines (id, movement_id, product_id, location_id, input_uom_code, input_quantity, conversion_factor, base_quantity_delta) VALUES ($1, $2, $3, $4, 'PCS', 2, 1, 2)",
+        [randomUUID(), movementId, f.productId, f.locationId],
+      );
+      await assert.rejects(
+        client.query("COMMIT"),
+        (error: { code?: string }) => error.code === "23514",
+      );
+    } finally {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+      await f.cleanup();
+    }
+  });
+
+  await t.test("internal transfer movement must balance by product and lot", async () => {
+    const f = await fixture();
+    const client = await pool!.connect();
+    try {
+      await client.query("BEGIN");
+      const transitLocationId = randomUUID();
+      await client.query(
+        "INSERT INTO inventory_locations (id, organization_id, kind, code, name) VALUES ($1, $2, 'IN_TRANSIT', $3, $4)",
+        [transitLocationId, f.organizationId, `TRANSIT-${transitLocationId}`, "Transit"],
+      );
+      const actorId = randomUUID();
+      await client.query(
+        "INSERT INTO users (id, organization_id, email, display_name) VALUES ($1, $2, $3, $4)",
+        [actorId, f.organizationId, `balance-test-${actorId}@example.test`, "Balance test actor"],
+      );
+      const movementId = randomUUID();
+      await client.query(
+        "INSERT INTO inventory_movements (id, organization_id, kind, reference, actor_user_id) VALUES ($1, $2, 'TRANSFER_DISPATCH', $3, $4)",
+        [movementId, f.organizationId, `UNBALANCED-${movementId}`, actorId],
+      );
+      await client.query(
+        "INSERT INTO inventory_movement_lines (id, movement_id, product_id, location_id, input_uom_code, input_quantity, conversion_factor, base_quantity_delta) VALUES ($1, $2, $3, $4, 'PCS', 5, 1, -5)",
+        [randomUUID(), movementId, f.productId, f.locationId],
+      );
+      await client.query(
+        "INSERT INTO inventory_movement_lines (id, movement_id, product_id, location_id, input_uom_code, input_quantity, conversion_factor, base_quantity_delta) VALUES ($1, $2, $3, $4, 'PCS', 4, 1, 4)",
+        [randomUUID(), movementId, f.productId, transitLocationId],
+      );
+      await assert.rejects(
+        client.query("COMMIT"),
+        (error: { code?: string }) => error.code === "23514",
+      );
+    } finally {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+      await f.cleanup();
+    }
+  });
+
+  await t.test("cumulative partial transfer receipts cannot exceed dispatch", async () => {
+    const f = await fixture();
+    const client = await pool!.connect();
+    try {
+      await client.query("BEGIN");
+      const sourceWarehouseId = randomUUID();
+      const destinationWarehouseId = randomUUID();
+      const transitLocationId = randomUUID();
+      await client.query(
+        "INSERT INTO warehouses (id, organization_id, code, name) VALUES ($1, $2, $3, $4), ($5, $2, $6, $7)",
+        [sourceWarehouseId, f.organizationId, "SRC", "Source", destinationWarehouseId, "DST", "Destination"],
+      );
+      await client.query(
+        "INSERT INTO inventory_locations (id, organization_id, kind, code, name) VALUES ($1, $2, 'IN_TRANSIT', $3, $4)",
+        [transitLocationId, f.organizationId, `TRANSIT-${transitLocationId}`, "Transit"],
+      );
+      const transferId = randomUUID();
+      await client.query(
+        "INSERT INTO stock_transfers (id, organization_id, reference, source_warehouse_id, destination_warehouse_id, transit_location_id) VALUES ($1, $2, $3, $4, $5, $6)",
+        [transferId, f.organizationId, `TRANSFER-${transferId}`, sourceWarehouseId, destinationWarehouseId, transitLocationId],
+      );
+      const transferLineId = randomUUID();
+      await client.query(
+        "INSERT INTO stock_transfer_lines (id, transfer_id, product_id, dispatched_quantity) VALUES ($1, $2, $3, 5)",
+        [transferLineId, transferId, f.productId],
+      );
+      const receiptId = randomUUID();
+      await client.query(
+        "INSERT INTO stock_transfer_receipts (id, transfer_id, reference) VALUES ($1, $2, $3)",
+        [receiptId, transferId, `RECEIPT-${receiptId}`],
+      );
+      await client.query(
+        "INSERT INTO stock_transfer_receipt_lines (id, receipt_id, transfer_line_id, accepted_quantity) VALUES ($1, $2, $3, 6)",
+        [randomUUID(), receiptId, transferLineId],
+      );
+      await assert.rejects(
+        client.query("COMMIT"),
+        (error: { code?: string }) => error.code === "23514",
+      );
+    } finally {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+      await f.cleanup();
+    }
+  });
+
+  await t.test("posted inventory movement cannot be updated", async () => {
+    const f = await fixture();
+    const client = await pool!.connect();
+    try {
+      await client.query("BEGIN");
+      const actorId = randomUUID();
+      await client.query(
+        "INSERT INTO users (id, organization_id, email, display_name) VALUES ($1, $2, $3, $4)",
+        [actorId, f.organizationId, `immutable-test-${actorId}@example.test`, "Immutable test actor"],
+      );
+      const movementId = randomUUID();
+      await client.query(
+        "INSERT INTO inventory_movements (id, organization_id, kind, reference, actor_user_id) VALUES ($1, $2, 'RECEIPT', $3, $4)",
+        [movementId, f.organizationId, `IMMUTABLE-${movementId}`, actorId],
+      );
+      await assert.rejects(
+        client.query("UPDATE inventory_movements SET reference = 'MUTATED' WHERE id = $1", [movementId]),
+        (error: { code?: string }) => error.code === "55000",
+      );
+    } finally {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+      await f.cleanup();
+    }
+  });
 });
 
 test("database pool closes cleanly", { skip }, async () => {
