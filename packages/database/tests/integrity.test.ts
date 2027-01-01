@@ -102,6 +102,71 @@ test("physical relation integrity", { skip }, async (t) => {
     }
   });
 
+  await t.test("UOM conversion factor must be positive", async () => {
+    const f = await fixture();
+    try {
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO product_unit_conversions (id, product_id, unit_of_measure_id, factor_to_base) VALUES ($1, $2, $3, 0)",
+          [randomUUID(), f.productId, f.uomId],
+        ),
+        (error: { code?: string }) => error.code === "23514",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test("aggregate balance cannot be negative", async () => {
+    const f = await fixture();
+    try {
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO inventory_balances (id, product_id, location_id, quantity, updated_at) VALUES ($1, $2, $3, -1, now())",
+          [randomUUID(), f.productId, f.locationId],
+        ),
+        (error: { code?: string }) => error.code === "23514",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test("lot balance cannot be negative", async () => {
+    const f = await fixture();
+    try {
+      const lotId = randomUUID();
+      await pool!.query(
+        "INSERT INTO inventory_lots (id, organization_id, product_id, code) VALUES ($1, $2, $3, $4)",
+        [lotId, f.organizationId, f.productId, "LOT-NEGATIVE-001"],
+      );
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO inventory_lot_balances (id, product_id, location_id, lot_id, quantity, updated_at) VALUES ($1, $2, $3, $4, -1, now())",
+          [randomUUID(), f.productId, f.locationId, lotId],
+        ),
+        (error: { code?: string }) => error.code === "23514",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test("lot expiry cannot precede manufacture date", async () => {
+    const f = await fixture();
+    try {
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO inventory_lots (id, organization_id, product_id, code, manufactured_at, expires_at) VALUES ($1, $2, $3, $4, DATE '2027-02-01', DATE '2027-01-01')",
+          [randomUUID(), f.organizationId, f.productId, "LOT-INVALID-DATE"],
+        ),
+        (error: { code?: string }) => error.code === "23514",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
   await t.test("serial identity is unique within an organization", async () => {
     const f = await fixture();
     try {
