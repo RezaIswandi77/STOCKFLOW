@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { randomUUID } from "node:crypto";
 import { CatalogService } from "./catalog.service.js";
 import {
   CatalogError,
@@ -13,7 +14,6 @@ import {
 function createRepository(): CatalogRepository {
   const uoms = new Map<string, UnitOfMeasureRecord>();
   const products = new Map<string, ProductRecord>();
-  let nextId = 1;
   const key = (organizationId: string, id: string) => `${organizationId}:${id}`;
   return {
     async findUnitOfMeasure(organizationId, id) {
@@ -23,7 +23,7 @@ function createRepository(): CatalogRepository {
       return [...uoms.values()].find((uom) => uom.organizationId === organizationId && uom.code === code) ?? null;
     },
     async createUnitOfMeasure(input: CreateUnitOfMeasureRecord) {
-      const record = { id: `uom-${nextId++}`, ...input };
+      const record = { id: randomUUID(), ...input };
       uoms.set(key(record.organizationId, record.id), record);
       return record;
     },
@@ -31,7 +31,7 @@ function createRepository(): CatalogRepository {
       return [...products.values()].find((product) => product.organizationId === organizationId && product.sku === sku) ?? null;
     },
     async createProduct(input: CreateProductRecord) {
-      const record = { id: `product-${nextId++}`, ...input };
+      const record = { id: randomUUID(), ...input };
       products.set(key(record.organizationId, record.id), record);
       return record;
     }
