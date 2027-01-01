@@ -102,6 +102,7 @@ model User {
   userRoles      UserRole[]
   warehouseAccess UserWarehouseAccess[]
   auditEvents    AuditEvent[]
+  movements      InventoryMovement[]
 
   @@unique([organizationId, email])
   @@unique([id, organizationId])
@@ -161,6 +162,9 @@ model Warehouse {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   locations      InventoryLocation[]
   accessGrants   UserWarehouseAccess[]
+  receipts       StockReceipt[]
+  issues         StockIssue[]
+  counts         StockCount[]
   sourceTransfers StockTransfer[] @relation("TransferSource")
   destinationTransfers StockTransfer[] @relation("TransferDestination")
 
@@ -193,6 +197,8 @@ model InventoryLocation {
   lotBalances    InventoryLotBalance[]
   serials        InventorySerial[]
   movementLines  InventoryMovementLine[]
+  adjustmentLines StockAdjustmentLine[]
+  countLines     StockCountLine[]
   transitFor     StockTransfer? @relation("TransferTransit")
 
   @@unique([organizationId, code])
@@ -268,6 +274,11 @@ model InventoryLot {
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   balances       InventoryLotBalance[]
   movementLines  InventoryMovementLine[]
+  transferLines  StockTransferLine[]
+  receiptLines   StockReceiptLine[]
+  issueLines     StockIssueLine[]
+  adjustmentLines StockAdjustmentLine[]
+  countLines     StockCountLine[]
 
   @@unique([organizationId, productId, code])
   @@unique([id, productId])
@@ -304,6 +315,7 @@ model InventoryMovement {
   reversesId     String?      @unique @db.Uuid
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   lines          InventoryMovementLine[]
+  actor          User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
   reversalOf     InventoryMovement? @relation("MovementReversal", fields: [reversesId], references: [id], onDelete: Restrict)
   reversedBy     InventoryMovement? @relation("MovementReversal")
 
@@ -445,6 +457,7 @@ model StockReceipt {
   createdAt      DateTime @default(now()) @db.Timestamptz(6)
   postedAt       DateTime? @db.Timestamptz(6)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   lines          StockReceiptLine[]
 
   @@unique([organizationId, reference])
@@ -459,6 +472,7 @@ model StockReceiptLine {
   quantity    Decimal  @db.Decimal(20, 6)
   receipt     StockReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  lot         InventoryLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
 
   @@index([receiptId])
   @@map("stock_receipt_lines")
@@ -473,6 +487,7 @@ model StockIssue {
   createdAt      DateTime @default(now()) @db.Timestamptz(6)
   postedAt       DateTime? @db.Timestamptz(6)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   lines          StockIssueLine[]
 
   @@unique([organizationId, reference])
@@ -487,6 +502,7 @@ model StockIssueLine {
   quantity  Decimal  @db.Decimal(20, 6)
   issue     StockIssue @relation(fields: [issueId], references: [id], onDelete: Restrict)
   product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  lot       InventoryLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
 
   @@index([issueId])
   @@map("stock_issue_lines")
@@ -516,6 +532,8 @@ model StockAdjustmentLine {
   quantityDelta Decimal @db.Decimal(20, 6)
   adjustment StockAdjustment @relation(fields: [adjustmentId], references: [id], onDelete: Restrict)
   product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location  InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  lot       InventoryLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
 
   @@index([adjustmentId])
   @@map("stock_adjustment_lines")
@@ -530,6 +548,7 @@ model StockCount {
   snapshotAt     DateTime @default(now()) @db.Timestamptz(6)
   reconciledAt   DateTime? @db.Timestamptz(6)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   lines          StockCountLine[]
 
   @@unique([organizationId, reference])
@@ -546,6 +565,8 @@ model StockCountLine {
   countedQuantity  Decimal? @db.Decimal(20, 6)
   count            StockCount @relation(fields: [countId], references: [id], onDelete: Restrict)
   product          Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location         InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  lot              InventoryLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
 
   @@unique([countId, productId, locationId, lotId])
   @@map("stock_count_lines")
