@@ -68,9 +68,9 @@ enum CountStatus {
 }
 
 model Organization {
-  id          String   @id @onCreate(uuid()) @db.Uuid
+  id          Uuid   @id @onCreate(uuid())
   name        String(storage: varchar, length: 160)
-  createdAt   DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  createdAt   TimestamptzJsDate(6) @default(now()) @onCreate(now())
   users       User[]
   roles       Role[]
   warehouses  Warehouse[]
@@ -92,12 +92,12 @@ model Organization {
 }
 
 model User {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   email          String(storage: varchar, length: 254)
   displayName    String(storage: varchar, length: 160)
   isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   userRoles      UserRole[]
   warehouseAccess UserWarehouseAccess[]
@@ -112,7 +112,7 @@ model User {
 }
 
 model Role {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   code           String(storage: varchar, length: 64)
   name           String(storage: varchar, length: 120)
@@ -126,8 +126,8 @@ model Role {
 }
 
 model Permission {
-  id          String   @id @onCreate(uuid()) @db.Uuid
-  code        String   @unique @db.VarChar(100)
+  id          Uuid   @id @onCreate(uuid())
+  code        String(storage: varchar, length: 100)   @unique
   description String(storage: varchar, length: 240)?
   roles       RolePermission[]
 
@@ -155,7 +155,7 @@ model RolePermission {
 }
 
 model Warehouse {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   code           String(storage: varchar, length: 40)
   name           String(storage: varchar, length: 160)
@@ -185,7 +185,7 @@ model UserWarehouseAccess {
 }
 
 model InventoryLocation {
-  id             String       @id @onCreate(uuid()) @db.Uuid
+  id             Uuid       @id @onCreate(uuid())
   organizationId Uuid
   warehouseId    Uuid?
   kind           LocationKind
@@ -209,7 +209,7 @@ model InventoryLocation {
 }
 
 model UnitOfMeasure {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   code           String(storage: varchar, length: 24)
   name           String(storage: varchar, length: 80)
@@ -223,14 +223,14 @@ model UnitOfMeasure {
 }
 
 model Product {
-  id             String       @id @onCreate(uuid()) @db.Uuid
+  id             Uuid       @id @onCreate(uuid())
   organizationId Uuid
   baseUomId      Uuid
   sku            String(storage: varchar, length: 80)
   name           String(storage: varchar, length: 200)
   trackingMode   TrackingMode @default(NONE)
   isActive       Boolean      @default(true)
-  createdAt      DateTime     @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  createdAt      TimestamptzJsDate(6)     @default(now()) @onCreate(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   baseUom        UnitOfMeasure @relation("ProductBaseUom", fields: [baseUomId], references: [id], onDelete: Restrict)
   conversions    ProductUnitConversion[]
@@ -252,7 +252,7 @@ model Product {
 }
 
 model ProductUnitConversion {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   productId      Uuid
   unitOfMeasureId Uuid
   factorToBase   Decimal(precision: 20, scale: 10)
@@ -264,7 +264,7 @@ model ProductUnitConversion {
 }
 
 model InventoryLot {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   productId      Uuid
   code           String(storage: varchar, length: 100)
@@ -288,13 +288,13 @@ model InventoryLot {
 }
 
 model InventorySerial {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   productId      Uuid
   currentLocationId Uuid?
   serialNumber   String(storage: varchar, length: 160)
   status         SerialStatus @default(AVAILABLE)
-  createdAt      DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   currentLocation InventoryLocation? @relation(fields: [currentLocationId], references: [id], onDelete: Restrict)
@@ -307,13 +307,13 @@ model InventorySerial {
 }
 
 model InventoryMovement {
-  id             String       @id @onCreate(uuid()) @db.Uuid
+  id             Uuid       @id @onCreate(uuid())
   organizationId Uuid
   kind           MovementKind
   reference      String(storage: varchar, length: 120)
-  occurredAt     DateTime     @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  occurredAt     TimestamptzJsDate(6)     @default(now()) @onCreate(now())
   actorUserId    Uuid
-  reversesId     String?      @unique @db.Uuid
+  reversesId     Uuid?      @unique
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   lines          InventoryMovementLine[]
   actor          User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
@@ -326,7 +326,7 @@ model InventoryMovement {
 }
 
 model InventoryMovementLine {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   movementId     Uuid
   productId      Uuid
   locationId     Uuid
@@ -360,11 +360,11 @@ model MovementLineSerial {
 }
 
 model InventoryBalance {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   productId      Uuid
   locationId     Uuid
-  quantity       Decimal  @default(0) @db.Decimal(20, 6)
-  updatedAt      DateTime @onCreate(now()) @onUpdate(now()) @default(now()) @db.Timestamptz(6)
+  quantity       Decimal(precision: 20, scale: 6)  @default(0)
+  updatedAt      TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now()) @default(now())
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location       InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
 
@@ -373,12 +373,12 @@ model InventoryBalance {
 }
 
 model InventoryLotBalance {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   productId      Uuid
   locationId     Uuid
   lotId          Uuid
-  quantity       Decimal  @default(0) @db.Decimal(20, 6)
-  updatedAt      DateTime @onCreate(now()) @onUpdate(now()) @default(now()) @db.Timestamptz(6)
+  quantity       Decimal(precision: 20, scale: 6)  @default(0)
+  updatedAt      TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now()) @default(now())
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location       InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
   lot            InventoryLot @relation(fields: [lotId, productId], references: [id, productId], onDelete: Restrict)
@@ -388,14 +388,14 @@ model InventoryLotBalance {
 }
 
 model StockTransfer {
-  id                String         @id @onCreate(uuid()) @db.Uuid
+  id                Uuid         @id @onCreate(uuid())
   organizationId    Uuid
   reference         String(storage: varchar, length: 120)
   sourceWarehouseId Uuid
   destinationWarehouseId Uuid
-  transitLocationId String         @unique @db.Uuid
+  transitLocationId Uuid         @unique
   status            TransferStatus @default(DRAFT)
-  createdAt         DateTime       @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  createdAt         TimestamptzJsDate(6)       @default(now()) @onCreate(now())
   dispatchedAt      TimestamptzJsDate(6)?
   completedAt       TimestamptzJsDate(6)?
   organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
@@ -411,7 +411,7 @@ model StockTransfer {
 }
 
 model StockTransferLine {
-  id          String   @id @onCreate(uuid()) @db.Uuid
+  id          Uuid   @id @onCreate(uuid())
   transferId  Uuid
   productId   Uuid
   lotId       Uuid?
@@ -426,10 +426,10 @@ model StockTransferLine {
 }
 
 model StockTransferReceipt {
-  id          String   @id @onCreate(uuid()) @db.Uuid
+  id          Uuid   @id @onCreate(uuid())
   transferId  Uuid
   reference   String(storage: varchar, length: 120)
-  receivedAt  DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  receivedAt  TimestamptzJsDate(6) @default(now()) @onCreate(now())
   transfer    StockTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
   lines       StockTransferReceiptLine[]
 
@@ -438,12 +438,12 @@ model StockTransferReceipt {
 }
 
 model StockTransferReceiptLine {
-  id            String   @id @onCreate(uuid()) @db.Uuid
+  id            Uuid   @id @onCreate(uuid())
   receiptId     Uuid
   transferLineId Uuid
-  acceptedQuantity Decimal @default(0) @db.Decimal(20, 6)
-  damagedQuantity  Decimal @default(0) @db.Decimal(20, 6)
-  missingQuantity  Decimal @default(0) @db.Decimal(20, 6)
+  acceptedQuantity Decimal(precision: 20, scale: 6) @default(0)
+  damagedQuantity  Decimal(precision: 20, scale: 6) @default(0)
+  missingQuantity  Decimal(precision: 20, scale: 6) @default(0)
   exceptionReason String(storage: varchar, length: 500)?
   receipt       StockTransferReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
   transferLine  StockTransferLine @relation(fields: [transferLineId], references: [id], onDelete: Restrict)
@@ -453,12 +453,12 @@ model StockTransferReceiptLine {
 }
 
 model StockReceipt {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   reference      String(storage: varchar, length: 120)
   warehouseId    Uuid
   status         DocumentStatus @default(DRAFT)
-  createdAt      DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
   postedAt       TimestamptzJsDate(6)?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
@@ -469,7 +469,7 @@ model StockReceipt {
 }
 
 model StockReceiptLine {
-  id          String   @id @onCreate(uuid()) @db.Uuid
+  id          Uuid   @id @onCreate(uuid())
   receiptId   Uuid
   productId   Uuid
   lotId       Uuid?
@@ -483,12 +483,12 @@ model StockReceiptLine {
 }
 
 model StockIssue {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   reference      String(storage: varchar, length: 120)
   warehouseId    Uuid
   status         DocumentStatus @default(DRAFT)
-  createdAt      DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
   postedAt       TimestamptzJsDate(6)?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
@@ -499,7 +499,7 @@ model StockIssue {
 }
 
 model StockIssueLine {
-  id        String   @id @onCreate(uuid()) @db.Uuid
+  id        Uuid   @id @onCreate(uuid())
   issueId   Uuid
   productId Uuid
   lotId     Uuid?
@@ -513,12 +513,12 @@ model StockIssueLine {
 }
 
 model StockAdjustment {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   reference      String(storage: varchar, length: 120)
   reason         String(storage: varchar, length: 500)
   status         DocumentStatus @default(DRAFT)
-  createdAt      DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
   postedAt       TimestamptzJsDate(6)?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   lines          StockAdjustmentLine[]
@@ -528,7 +528,7 @@ model StockAdjustment {
 }
 
 model StockAdjustmentLine {
-  id        String   @id @onCreate(uuid()) @db.Uuid
+  id        Uuid   @id @onCreate(uuid())
   adjustmentId Uuid
   productId Uuid
   locationId Uuid
@@ -544,12 +544,12 @@ model StockAdjustmentLine {
 }
 
 model StockCount {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   reference      String(storage: varchar, length: 120)
   warehouseId    Uuid
   status         CountStatus @default(OPEN)
-  snapshotAt     DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  snapshotAt     TimestamptzJsDate(6) @default(now()) @onCreate(now())
   reconciledAt   TimestamptzJsDate(6)?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
@@ -560,13 +560,13 @@ model StockCount {
 }
 
 model StockCountLine {
-  id              String   @id @onCreate(uuid()) @db.Uuid
+  id              Uuid   @id @onCreate(uuid())
   countId         Uuid
   productId       Uuid
   locationId      Uuid
   lotId           Uuid?
   snapshotQuantity Decimal(precision: 20, scale: 6)
-  countedQuantity  Decimal? @db.Decimal(20, 6)
+  countedQuantity  Decimal(precision: 20, scale: 6)?
   count            StockCount @relation(fields: [countId], references: [id], onDelete: Restrict)
   product          Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location         InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
@@ -577,14 +577,14 @@ model StockCountLine {
 }
 
 model IdempotencyRecord {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   actorUserId    Uuid
   command        String(storage: varchar, length: 120)
   key            String(storage: varchar, length: 200)
   requestHash    String(storage: char, length: 64)
   responseRef    String(storage: varchar, length: 160)?
-  createdAt      DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   actor          User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
 
@@ -593,13 +593,13 @@ model IdempotencyRecord {
 }
 
 model AuditEvent {
-  id             String   @id @onCreate(uuid()) @db.Uuid
+  id             Uuid   @id @onCreate(uuid())
   organizationId Uuid
   actorUserId    Uuid
   action         String(storage: varchar, length: 120)
   resourceType   String(storage: varchar, length: 100)
   resourceId     String(storage: varchar, length: 160)
-  occurredAt     DateTime @default(now()) @onCreate(now()) @db.Timestamptz(6)
+  occurredAt     TimestamptzJsDate(6) @default(now()) @onCreate(now())
   metadata       Json?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   actor          User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
