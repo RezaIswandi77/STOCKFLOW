@@ -1,0 +1,16 @@
+{
+  "name": "stockflow",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.4.0",
+  "engines": { "node": ">=26 <27", "pnpm": ">=12 <13" },
+  "scripts": {
+    "dev:api": "pnpm --filter @stockflow/contracts build && pnpm --filter @stockflow/api dev",
+    "dev:web": "pnpm --filter @stockflow/contracts build && pnpm --filter @stockflow/web dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm --filter @stockflow/contracts build && pnpm -r --if-present typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": { "prettier": "^3.6.2", "typescript": "^5.9.3" }
+}
