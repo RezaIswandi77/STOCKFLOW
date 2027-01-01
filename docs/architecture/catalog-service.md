@@ -1,6 +1,6 @@
 # STOCKFLOW — Catalog service (Phase 03.1)
 
-Status: domain service and command contract implemented; PostgreSQL adapter and HTTP exposure remain pending.
+Status: domain service, command contract and transactional PostgreSQL adapter implemented; authenticated HTTP exposure remains pending.
 
 ## Scope
 
@@ -24,7 +24,7 @@ The first application service owns:
 
 ## Architecture
 
-The contracts package defines validated command shapes. CatalogService applies domain rules through the CatalogRepository port. A PostgreSQL adapter implements the port and owns SQL, transactions and database-error translation. HTTP handlers must obtain organization scope from authenticated server-side identity; they must not trust an organization ID supplied by an unauthenticated request body.
+The contracts package defines validated command shapes. CatalogService applies domain rules through the CatalogRepository port. PgCatalogRepository implements the port and owns parameterized SQL, product-plus-conversion transactions and database-error translation. HTTP handlers must obtain organization scope from authenticated server-side identity; they must not trust an organization ID supplied by an unauthenticated request body.
 
 ## Deliberate non-goals
 
