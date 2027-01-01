@@ -49,7 +49,8 @@ export type CatalogErrorCode =
   | "VALIDATION_ERROR"
   | "UOM_NOT_FOUND"
   | "DUPLICATE_UOM_CODE"
-  | "DUPLICATE_SKU";
+  | "DUPLICATE_SKU"
+  | "DUPLICATE_CONVERSION_UOM";
 
 export class CatalogError extends Error {
   constructor(public readonly code: CatalogErrorCode, message: string) {
