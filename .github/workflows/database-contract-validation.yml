@@ -47,9 +47,14 @@ jobs:
       - name: Emit Prisma ORM 8 contract
         working-directory: packages/database
         run: pnpm exec prisma contract emit
-      - name: Plan initial migration
+      - name: Plan initial migration when no committed baseline exists
         working-directory: packages/database
-        run: pnpm exec prisma migration plan --name init
+        run: |
+          if compgen -G "migrations/app/*_init/migration.ts" > /dev/null; then
+            echo "Committed initial migration found; validate and apply it."
+          else
+            pnpm exec prisma migration plan --name init
+          fi
       - name: Embed reviewed PostgreSQL invariants in migration
         working-directory: packages/database
         run: node scripts/augment-initial-migration.mjs
