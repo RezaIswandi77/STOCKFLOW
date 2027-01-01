@@ -77,6 +77,8 @@ jobs:
       - name: Run relational integration tests
         working-directory: packages/database
         run: pnpm test:integration
+      - name: Run catalog PostgreSQL integration tests
+        run: pnpm --filter @stockflow/api test:integration
       - name: Commit validated Prisma artifacts and workspace lockfile
         if: success()
         env:
