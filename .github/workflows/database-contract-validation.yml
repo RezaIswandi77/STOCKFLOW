@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   postgres-contract:
@@ -65,6 +65,25 @@ jobs:
       - name: Run relational integration tests
         working-directory: packages/database
         run: pnpm test:integration
+      - name: Commit validated Prisma artifacts and workspace lockfile
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          remote_head="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)"
+          if [ "$remote_head" != "$GITHUB_SHA" ]; then
+            echo "Branch advanced during validation; skipping generated-artifact commit."
+            exit 0
+          fi
+          git add pnpm-lock.yaml packages/database/prisma/contract.json packages/database/prisma/contract.d.ts packages/database/migrations/
+          if git diff --cached --quiet; then
+            echo "Generated Prisma artifacts are already up to date."
+          else
+            git commit -m "chore(database): commit validated Prisma 8 migration [skip ci]"
+            git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+          fi
       - name: Preserve generated contract and migration for review
         if: always()
         uses: actions/upload-artifact@v4
