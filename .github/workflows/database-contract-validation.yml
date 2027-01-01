@@ -9,6 +9,7 @@ on:
       - "docs/architecture/physical-data-model.md"
       - "pnpm-workspace.yaml"
       - "package.json"
+      - ".github/workflows/database-contract-validation.yml"
   workflow_dispatch:
 
 permissions:
