@@ -103,6 +103,7 @@ model User {
   warehouseAccess UserWarehouseAccess[]
   auditEvents    AuditEvent[]
   movements      InventoryMovement[]
+  idempotencyRecords IdempotencyRecord[]
 
   @@unique([organizationId, email])
   @@unique([id, organizationId])
@@ -353,7 +354,6 @@ model MovementLineSerial {
   serial         InventorySerial @relation(fields: [serialId], references: [id], onDelete: Restrict)
 
   @@id([movementLineId, serialId])
-  @@unique([serialId, movementLineId])
   @@map("movement_line_serials")
 }
 
@@ -416,6 +416,8 @@ model StockTransferLine {
   dispatchedQuantity Decimal @db.Decimal(20, 6)
   transfer    StockTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  lot         InventoryLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  receiptLines StockTransferReceiptLine[]
 
   @@index([transferId])
   @@map("stock_transfer_lines")
@@ -582,6 +584,7 @@ model IdempotencyRecord {
   responseRef    String?  @db.VarChar(160)
   createdAt      DateTime @default(now()) @db.Timestamptz(6)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor          User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, actorUserId, command, key])
   @@map("idempotency_records")
