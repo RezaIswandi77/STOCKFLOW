@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+import { Pool } from "pg";
+
+const databaseUrl = process.env["DATABASE_URL"];
+const pool = databaseUrl ? new Pool({ connectionString: databaseUrl }) : null;
+const skip = !pool;
+
+async function fixture() {
+  if (!pool) throw new Error("DATABASE_URL is required");
+  const organizationId = randomUUID();
+  const uomId = randomUUID();
+  const productId = randomUUID();
+  const locationId = randomUUID();
+
+  await pool.query(
+    "INSERT INTO organizations (id, name) VALUES ($1, $2)",
+    [organizationId, "Integrity test organization"],
+  );
+  await pool.query(
+    "INSERT INTO units_of_measure (id, organization_id, code, name) VALUES ($1, $2, $3, $4)",
+    [uomId, organizationId, "PCS", "Pieces"],
+  );
+  await pool.query(
+    "INSERT INTO products (id, organization_id, base_uom_id, sku, name) VALUES ($1, $2, $3, $4, $5)",
+    [productId, organizationId, uomId, `SKU-${productId}`, "Test product"],
+  );
+  await pool.query(
+    "INSERT INTO inventory_locations (id, organization_id, kind, code, name) VALUES ($1, $2, 'PHYSICAL', $3, $4)",
+    [locationId, organizationId, `LOC-${locationId}`, "Test location"],
+  );
+
+  return {
+    organizationId,
+    uomId,
+    productId,
+    locationId,
+    async cleanup() {
+      await pool!.query("DELETE FROM organizations WHERE id = $1", [organizationId]);
+    },
+  };
+}
+
+test("physical relation integrity", { skip }, async (t) => {
+  if (!pool) return;
+
+  await t.test("product base UOM foreign key rejects an unknown UOM", async () => {
+    const f = await fixture();
+    try {
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO products (id, organization_id, base_uom_id, sku, name) VALUES ($1, $2, $3, $4, $5)",
+          [randomUUID(), f.organizationId, randomUUID(), `BAD-${randomUUID()}`, "Invalid product"],
+        ),
+        (error: { code?: string }) => error.code === "23503",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test("SKU is unique within an organization", async () => {
+    const f = await fixture();
+    try {
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO products (id, organization_id, base_uom_id, sku, name) VALUES ($1, $2, $3, $4, $5)",
+          [randomUUID(), f.organizationId, f.uomId, `SKU-${f.productId}`, "Duplicate SKU"],
+        ),
+        (error: { code?: string }) => error.code === "23505",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test("lot identity is unique per organization and product", async () => {
+    const f = await fixture();
+    try {
+      const lotId = randomUUID();
+      await pool!.query(
+        "INSERT INTO inventory_lots (id, organization_id, product_id, code) VALUES ($1, $2, $3, $4)",
+        [lotId, f.organizationId, f.productId, "LOT-001"],
+      );
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO inventory_lots (id, organization_id, product_id, code) VALUES ($1, $2, $3, $4)",
+          [randomUUID(), f.organizationId, f.productId, "LOT-001"],
+        ),
+        (error: { code?: string }) => error.code === "23505",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test("serial identity is unique within an organization", async () => {
+    const f = await fixture();
+    try {
+      await pool!.query(
+        "INSERT INTO inventory_serials (id, organization_id, product_id, serial_number) VALUES ($1, $2, $3, $4)",
+        [randomUUID(), f.organizationId, f.productId, "SERIAL-001"],
+      );
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO inventory_serials (id, organization_id, product_id, serial_number) VALUES ($1, $2, $3, $4)",
+          [randomUUID(), f.organizationId, f.productId, "SERIAL-001"],
+        ),
+        (error: { code?: string }) => error.code === "23505",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test("aggregate balance has one row per product and location", async () => {
+    const f = await fixture();
+    try {
+      await pool!.query(
+        "INSERT INTO inventory_balances (id, product_id, location_id, quantity, updated_at) VALUES ($1, $2, $3, 0, now())",
+        [randomUUID(), f.productId, f.locationId],
+      );
+      await assert.rejects(
+        pool!.query(
+          "INSERT INTO inventory_balances (id, product_id, location_id, quantity, updated_at) VALUES ($1, $2, $3, 0, now())",
+          [randomUUID(), f.productId, f.locationId],
+        ),
+        (error: { code?: string }) => error.code === "23505",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test("referenced products cannot be deleted", async () => {
+    const f = await fixture();
+    try {
+      await pool!.query(
+        "INSERT INTO inventory_balances (id, product_id, location_id, quantity, updated_at) VALUES ($1, $2, $3, 0, now())",
+        [randomUUID(), f.productId, f.locationId],
+      );
+      await assert.rejects(
+        pool!.query("DELETE FROM products WHERE id = $1", [f.productId]),
+        (error: { code?: string }) => error.code === "23503",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+});
+
+test("database pool closes cleanly", { skip }, async () => {
+  await pool?.end();
+});
