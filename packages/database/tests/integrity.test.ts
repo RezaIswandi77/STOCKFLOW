@@ -37,6 +37,13 @@ async function fixture() {
     productId,
     locationId,
     async cleanup() {
+      await pool!.query("DELETE FROM inventory_balances WHERE product_id = $1", [productId]);
+      await pool!.query("DELETE FROM inventory_lot_balances WHERE product_id = $1", [productId]);
+      await pool!.query("DELETE FROM inventory_serials WHERE product_id = $1", [productId]);
+      await pool!.query("DELETE FROM inventory_lots WHERE product_id = $1", [productId]);
+      await pool!.query("DELETE FROM products WHERE id = $1", [productId]);
+      await pool!.query("DELETE FROM inventory_locations WHERE id = $1", [locationId]);
+      await pool!.query("DELETE FROM units_of_measure WHERE id = $1", [uomId]);
       await pool!.query("DELETE FROM organizations WHERE id = $1", [organizationId]);
     },
   };
