@@ -70,7 +70,7 @@ enum CountStatus {
 model Organization {
   id          Uuid   @id @onCreate(uuid())
   name        String(storage: varchar, length: 160)
-  createdAt   TimestamptzJsDate(6) @default(now()) @onCreate(now())
+  createdAt   TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("created_at")
   users       User[]
   roles       Role[]
   warehouses  Warehouse[]
@@ -93,11 +93,11 @@ model Organization {
 
 model User {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
+  organizationId Uuid @map("organization_id")
   email          String(storage: varchar, length: 254)
-  displayName    String(storage: varchar, length: 160)
-  isActive       Boolean  @default(true)
-  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
+  displayName    String(storage: varchar, length: 160) @map("display_name")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("created_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   userRoles      UserRole[]
   warehouseAccess UserWarehouseAccess[]
@@ -113,7 +113,7 @@ model User {
 
 model Role {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
+  organizationId Uuid @map("organization_id")
   code           String(storage: varchar, length: 64)
   name           String(storage: varchar, length: 120)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
@@ -135,8 +135,8 @@ model Permission {
 }
 
 model UserRole {
-  userId Uuid
-  roleId Uuid
+  userId Uuid @map("user_id")
+  roleId Uuid @map("role_id")
   user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
   role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
 
@@ -145,8 +145,8 @@ model UserRole {
 }
 
 model RolePermission {
-  roleId       Uuid
-  permissionId Uuid
+  roleId       Uuid @map("role_id")
+  permissionId Uuid @map("permission_id")
   role         Role       @relation(fields: [roleId], references: [id], onDelete: Restrict)
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
 
@@ -156,10 +156,10 @@ model RolePermission {
 
 model Warehouse {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
+  organizationId Uuid @map("organization_id")
   code           String(storage: varchar, length: 40)
   name           String(storage: varchar, length: 160)
-  isActive       Boolean  @default(true)
+  isActive       Boolean  @default(true) @map("is_active")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   locations      InventoryLocation[]
   accessGrants   UserWarehouseAccess[]
@@ -175,8 +175,8 @@ model Warehouse {
 }
 
 model UserWarehouseAccess {
-  userId      Uuid
-  warehouseId Uuid
+  userId      Uuid @map("user_id")
+  warehouseId Uuid @map("warehouse_id")
   user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
 
@@ -186,12 +186,12 @@ model UserWarehouseAccess {
 
 model InventoryLocation {
   id             Uuid       @id @onCreate(uuid())
-  organizationId Uuid
-  warehouseId    Uuid?
+  organizationId Uuid @map("organization_id")
+  warehouseId    Uuid? @map("warehouse_id")
   kind           LocationKind
   code           String(storage: varchar, length: 80)
   name           String(storage: varchar, length: 160)
-  isActive       Boolean      @default(true)
+  isActive       Boolean      @default(true) @map("is_active")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   warehouse      Warehouse?   @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   balances       InventoryBalance[]
@@ -210,7 +210,7 @@ model InventoryLocation {
 
 model UnitOfMeasure {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
+  organizationId Uuid @map("organization_id")
   code           String(storage: varchar, length: 24)
   name           String(storage: varchar, length: 80)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
@@ -224,13 +224,13 @@ model UnitOfMeasure {
 
 model Product {
   id             Uuid       @id @onCreate(uuid())
-  organizationId Uuid
-  baseUomId      Uuid
+  organizationId Uuid @map("organization_id")
+  baseUomId      Uuid @map("base_uom_id")
   sku            String(storage: varchar, length: 80)
   name           String(storage: varchar, length: 200)
-  trackingMode   TrackingMode @default(NONE)
-  isActive       Boolean      @default(true)
-  createdAt      TimestamptzJsDate(6)     @default(now()) @onCreate(now())
+  trackingMode   TrackingMode @default(NONE) @map("tracking_mode")
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      TimestamptzJsDate(6)     @default(now()) @onCreate(now()) @map("created_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   baseUom        UnitOfMeasure @relation("ProductBaseUom", fields: [baseUomId], references: [id], onDelete: Restrict)
   conversions    ProductUnitConversion[]
@@ -253,9 +253,9 @@ model Product {
 
 model ProductUnitConversion {
   id             Uuid   @id @onCreate(uuid())
-  productId      Uuid
-  unitOfMeasureId Uuid
-  factorToBase   Decimal(precision: 20, scale: 10)
+  productId      Uuid @map("product_id")
+  unitOfMeasureId Uuid @map("unit_of_measure_id")
+  factorToBase   Decimal(precision: 20, scale: 10) @map("factor_to_base")
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   unitOfMeasure  UnitOfMeasure @relation(fields: [unitOfMeasureId], references: [id], onDelete: Restrict)
 
@@ -265,11 +265,11 @@ model ProductUnitConversion {
 
 model InventoryLot {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
-  productId      Uuid
+  organizationId Uuid @map("organization_id")
+  productId      Uuid @map("product_id")
   code           String(storage: varchar, length: 100)
-  manufacturedAt DateString?
-  expiresAt      DateString?
+  manufacturedAt DateString? @map("manufactured_at")
+  expiresAt      DateString? @map("expires_at")
   status         LotStatus @default(ACTIVE)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -289,12 +289,12 @@ model InventoryLot {
 
 model InventorySerial {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
-  productId      Uuid
-  currentLocationId Uuid?
-  serialNumber   String(storage: varchar, length: 160)
+  organizationId Uuid @map("organization_id")
+  productId      Uuid @map("product_id")
+  currentLocationId Uuid? @map("current_location_id")
+  serialNumber   String(storage: varchar, length: 160) @map("serial_number")
   status         SerialStatus @default(AVAILABLE)
-  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("created_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   currentLocation InventoryLocation? @relation(fields: [currentLocationId], references: [id], onDelete: Restrict)
@@ -308,12 +308,12 @@ model InventorySerial {
 
 model InventoryMovement {
   id             Uuid       @id @onCreate(uuid())
-  organizationId Uuid
+  organizationId Uuid @map("organization_id")
   kind           MovementKind
   reference      String(storage: varchar, length: 120)
-  occurredAt     TimestamptzJsDate(6)     @default(now()) @onCreate(now())
-  actorUserId    Uuid
-  reversesId     Uuid?      @unique
+  occurredAt     TimestamptzJsDate(6)     @default(now()) @onCreate(now()) @map("occurred_at")
+  actorUserId    Uuid @map("actor_user_id")
+  reversesId     Uuid?      @unique @map("reverses_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   lines          InventoryMovementLine[]
   actor          User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
@@ -327,14 +327,14 @@ model InventoryMovement {
 
 model InventoryMovementLine {
   id             Uuid   @id @onCreate(uuid())
-  movementId     Uuid
-  productId      Uuid
-  locationId     Uuid
-  lotId          Uuid?
-  inputUomCode   String(storage: varchar, length: 24)
-  inputQuantity  Decimal(precision: 20, scale: 6)
-  conversionFactor Decimal(precision: 20, scale: 10)
-  baseQuantityDelta Decimal(precision: 20, scale: 6)
+  movementId     Uuid @map("movement_id")
+  productId      Uuid @map("product_id")
+  locationId     Uuid @map("location_id")
+  lotId          Uuid? @map("lot_id")
+  inputUomCode   String(storage: varchar, length: 24) @map("input_uom_code")
+  inputQuantity  Decimal(precision: 20, scale: 6) @map("input_quantity")
+  conversionFactor Decimal(precision: 20, scale: 10) @map("conversion_factor")
+  baseQuantityDelta Decimal(precision: 20, scale: 6) @map("base_quantity_delta")
   movement       InventoryMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location       InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
@@ -349,9 +349,9 @@ model InventoryMovementLine {
 }
 
 model MovementLineSerial {
-  movementLineId Uuid
-  serialId       Uuid
-  productId      Uuid
+  movementLineId Uuid @map("movement_line_id")
+  serialId       Uuid @map("serial_id")
+  productId      Uuid @map("product_id")
   movementLine   InventoryMovementLine @relation(fields: [movementLineId, productId], references: [id, productId], onDelete: Restrict)
   serial         InventorySerial @relation(fields: [serialId, productId], references: [id, productId], onDelete: Restrict)
 
@@ -361,10 +361,10 @@ model MovementLineSerial {
 
 model InventoryBalance {
   id             Uuid   @id @onCreate(uuid())
-  productId      Uuid
-  locationId     Uuid
+  productId      Uuid @map("product_id")
+  locationId     Uuid @map("location_id")
   quantity       Decimal(precision: 20, scale: 6)  @default(0)
-  updatedAt      TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now()) @default(now())
+  updatedAt      TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now()) @default(now()) @map("updated_at")
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location       InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
 
@@ -374,11 +374,11 @@ model InventoryBalance {
 
 model InventoryLotBalance {
   id             Uuid   @id @onCreate(uuid())
-  productId      Uuid
-  locationId     Uuid
-  lotId          Uuid
+  productId      Uuid @map("product_id")
+  locationId     Uuid @map("location_id")
+  lotId          Uuid @map("lot_id")
   quantity       Decimal(precision: 20, scale: 6)  @default(0)
-  updatedAt      TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now()) @default(now())
+  updatedAt      TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now()) @default(now()) @map("updated_at")
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location       InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
   lot            InventoryLot @relation(fields: [lotId, productId], references: [id, productId], onDelete: Restrict)
@@ -389,15 +389,15 @@ model InventoryLotBalance {
 
 model StockTransfer {
   id                Uuid         @id @onCreate(uuid())
-  organizationId    Uuid
+  organizationId    Uuid @map("organization_id")
   reference         String(storage: varchar, length: 120)
-  sourceWarehouseId Uuid
-  destinationWarehouseId Uuid
-  transitLocationId Uuid         @unique
+  sourceWarehouseId Uuid @map("source_warehouse_id")
+  destinationWarehouseId Uuid @map("destination_warehouse_id")
+  transitLocationId Uuid         @unique @map("transit_location_id")
   status            TransferStatus @default(DRAFT)
-  createdAt         TimestamptzJsDate(6)       @default(now()) @onCreate(now())
-  dispatchedAt      TimestamptzJsDate(6)?
-  completedAt       TimestamptzJsDate(6)?
+  createdAt         TimestamptzJsDate(6)       @default(now()) @onCreate(now()) @map("created_at")
+  dispatchedAt      TimestamptzJsDate(6)? @map("dispatched_at")
+  completedAt       TimestamptzJsDate(6)? @map("completed_at")
   organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   sourceWarehouse   Warehouse @relation("TransferSource", fields: [sourceWarehouseId], references: [id], onDelete: Restrict)
   destinationWarehouse Warehouse @relation("TransferDestination", fields: [destinationWarehouseId], references: [id], onDelete: Restrict)
@@ -412,10 +412,10 @@ model StockTransfer {
 
 model StockTransferLine {
   id          Uuid   @id @onCreate(uuid())
-  transferId  Uuid
-  productId   Uuid
-  lotId       Uuid?
-  dispatchedQuantity Decimal(precision: 20, scale: 6)
+  transferId  Uuid @map("transfer_id")
+  productId   Uuid @map("product_id")
+  lotId       Uuid? @map("lot_id")
+  dispatchedQuantity Decimal(precision: 20, scale: 6) @map("dispatched_quantity")
   transfer    StockTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   lot         InventoryLot? @relation(fields: [lotId, productId], references: [id, productId], onDelete: Restrict)
@@ -427,9 +427,9 @@ model StockTransferLine {
 
 model StockTransferReceipt {
   id          Uuid   @id @onCreate(uuid())
-  transferId  Uuid
+  transferId  Uuid @map("transfer_id")
   reference   String(storage: varchar, length: 120)
-  receivedAt  TimestamptzJsDate(6) @default(now()) @onCreate(now())
+  receivedAt  TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("received_at")
   transfer    StockTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
   lines       StockTransferReceiptLine[]
 
@@ -439,12 +439,12 @@ model StockTransferReceipt {
 
 model StockTransferReceiptLine {
   id            Uuid   @id @onCreate(uuid())
-  receiptId     Uuid
-  transferLineId Uuid
-  acceptedQuantity Decimal(precision: 20, scale: 6) @default(0)
-  damagedQuantity  Decimal(precision: 20, scale: 6) @default(0)
-  missingQuantity  Decimal(precision: 20, scale: 6) @default(0)
-  exceptionReason String(storage: varchar, length: 500)?
+  receiptId     Uuid @map("receipt_id")
+  transferLineId Uuid @map("transfer_line_id")
+  acceptedQuantity Decimal(precision: 20, scale: 6) @default(0) @map("accepted_quantity")
+  damagedQuantity  Decimal(precision: 20, scale: 6) @default(0) @map("damaged_quantity")
+  missingQuantity  Decimal(precision: 20, scale: 6) @default(0) @map("missing_quantity")
+  exceptionReason String(storage: varchar, length: 500)? @map("exception_reason")
   receipt       StockTransferReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
   transferLine  StockTransferLine @relation(fields: [transferLineId], references: [id], onDelete: Restrict)
 
@@ -454,12 +454,12 @@ model StockTransferReceiptLine {
 
 model StockReceipt {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
+  organizationId Uuid @map("organization_id")
   reference      String(storage: varchar, length: 120)
-  warehouseId    Uuid
+  warehouseId    Uuid @map("warehouse_id")
   status         DocumentStatus @default(DRAFT)
-  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
-  postedAt       TimestamptzJsDate(6)?
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("created_at")
+  postedAt       TimestamptzJsDate(6)? @map("posted_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   lines          StockReceiptLine[]
@@ -470,9 +470,9 @@ model StockReceipt {
 
 model StockReceiptLine {
   id          Uuid   @id @onCreate(uuid())
-  receiptId   Uuid
-  productId   Uuid
-  lotId       Uuid?
+  receiptId   Uuid @map("receipt_id")
+  productId   Uuid @map("product_id")
+  lotId       Uuid? @map("lot_id")
   quantity    Decimal(precision: 20, scale: 6)
   receipt     StockReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -484,12 +484,12 @@ model StockReceiptLine {
 
 model StockIssue {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
+  organizationId Uuid @map("organization_id")
   reference      String(storage: varchar, length: 120)
-  warehouseId    Uuid
+  warehouseId    Uuid @map("warehouse_id")
   status         DocumentStatus @default(DRAFT)
-  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
-  postedAt       TimestamptzJsDate(6)?
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("created_at")
+  postedAt       TimestamptzJsDate(6)? @map("posted_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   lines          StockIssueLine[]
@@ -500,9 +500,9 @@ model StockIssue {
 
 model StockIssueLine {
   id        Uuid   @id @onCreate(uuid())
-  issueId   Uuid
-  productId Uuid
-  lotId     Uuid?
+  issueId   Uuid @map("issue_id")
+  productId Uuid @map("product_id")
+  lotId     Uuid? @map("lot_id")
   quantity  Decimal(precision: 20, scale: 6)
   issue     StockIssue @relation(fields: [issueId], references: [id], onDelete: Restrict)
   product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -514,12 +514,12 @@ model StockIssueLine {
 
 model StockAdjustment {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
+  organizationId Uuid @map("organization_id")
   reference      String(storage: varchar, length: 120)
   reason         String(storage: varchar, length: 500)
   status         DocumentStatus @default(DRAFT)
-  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
-  postedAt       TimestamptzJsDate(6)?
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("created_at")
+  postedAt       TimestamptzJsDate(6)? @map("posted_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   lines          StockAdjustmentLine[]
 
@@ -529,11 +529,11 @@ model StockAdjustment {
 
 model StockAdjustmentLine {
   id        Uuid   @id @onCreate(uuid())
-  adjustmentId Uuid
-  productId Uuid
-  locationId Uuid
-  lotId     Uuid?
-  quantityDelta Decimal(precision: 20, scale: 6)
+  adjustmentId Uuid @map("adjustment_id")
+  productId Uuid @map("product_id")
+  locationId Uuid @map("location_id")
+  lotId     Uuid? @map("lot_id")
+  quantityDelta Decimal(precision: 20, scale: 6) @map("quantity_delta")
   adjustment StockAdjustment @relation(fields: [adjustmentId], references: [id], onDelete: Restrict)
   product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location  InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
@@ -545,12 +545,12 @@ model StockAdjustmentLine {
 
 model StockCount {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
+  organizationId Uuid @map("organization_id")
   reference      String(storage: varchar, length: 120)
-  warehouseId    Uuid
+  warehouseId    Uuid @map("warehouse_id")
   status         CountStatus @default(OPEN)
-  snapshotAt     TimestamptzJsDate(6) @default(now()) @onCreate(now())
-  reconciledAt   TimestamptzJsDate(6)?
+  snapshotAt     TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("snapshot_at")
+  reconciledAt   TimestamptzJsDate(6)? @map("reconciled_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   warehouse      Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   lines          StockCountLine[]
@@ -561,12 +561,12 @@ model StockCount {
 
 model StockCountLine {
   id              Uuid   @id @onCreate(uuid())
-  countId         Uuid
-  productId       Uuid
-  locationId      Uuid
-  lotId           Uuid?
-  snapshotQuantity Decimal(precision: 20, scale: 6)
-  countedQuantity  Decimal(precision: 20, scale: 6)?
+  countId         Uuid @map("count_id")
+  productId       Uuid @map("product_id")
+  locationId      Uuid @map("location_id")
+  lotId           Uuid? @map("lot_id")
+  snapshotQuantity Decimal(precision: 20, scale: 6) @map("snapshot_quantity")
+  countedQuantity  Decimal(precision: 20, scale: 6)? @map("counted_quantity")
   count            StockCount @relation(fields: [countId], references: [id], onDelete: Restrict)
   product          Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   location         InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
@@ -578,13 +578,13 @@ model StockCountLine {
 
 model IdempotencyRecord {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
-  actorUserId    Uuid
+  organizationId Uuid @map("organization_id")
+  actorUserId    Uuid @map("actor_user_id")
   command        String(storage: varchar, length: 120)
   key            String(storage: varchar, length: 200)
-  requestHash    String(storage: char, length: 64)
-  responseRef    String(storage: varchar, length: 160)?
-  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now())
+  requestHash    String(storage: char, length: 64) @map("request_hash")
+  responseRef    String(storage: varchar, length: 160)? @map("response_ref")
+  createdAt      TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("created_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   actor          User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
 
@@ -594,12 +594,12 @@ model IdempotencyRecord {
 
 model AuditEvent {
   id             Uuid   @id @onCreate(uuid())
-  organizationId Uuid
-  actorUserId    Uuid
+  organizationId Uuid @map("organization_id")
+  actorUserId    Uuid @map("actor_user_id")
   action         String(storage: varchar, length: 120)
-  resourceType   String(storage: varchar, length: 100)
-  resourceId     String(storage: varchar, length: 160)
-  occurredAt     TimestamptzJsDate(6) @default(now()) @onCreate(now())
+  resourceType   String(storage: varchar, length: 100) @map("resource_type")
+  resourceId     String(storage: varchar, length: 160) @map("resource_id")
+  occurredAt     TimestamptzJsDate(6) @default(now()) @onCreate(now()) @map("occurred_at")
   metadata       Json?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   actor          User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
