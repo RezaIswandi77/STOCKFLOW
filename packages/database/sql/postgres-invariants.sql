@@ -47,7 +47,7 @@ ALTER TABLE stock_transfer_receipt_lines
     AND accepted_quantity + damaged_quantity + missing_quantity > 0
     AND (
       (damaged_quantity = 0 AND missing_quantity = 0)
-      OR length(trim(exception_reason)) > 0
+      OR coalesce(length(trim(exception_reason)) > 0, false)
     )
   );
 
