@@ -4,7 +4,7 @@ export const trackingModeSchema = z.enum(["NONE", "LOT", "SERIAL", "LOT_AND_SERI
 
 const positiveDecimalFactorSchema = z
   .string()
-  .regex(/^(?=.*[1-9])\\d{1,10}(?:\\.\\d{1,10})?$/, "Factor must be a positive decimal with at most 10 integer and 10 fractional digits.");
+  .regex(/^(?=.*[1-9])\d{1,10}(?:\.\d{1,10})?$/, "Factor must be a positive decimal with at most 10 integer and 10 fractional digits.");
 
 export const createUnitOfMeasureSchema = z.object({
   organizationId: z.string().uuid(),
